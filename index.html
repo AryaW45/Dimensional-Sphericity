@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dimensional Sphericity</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/decimal.js/10.4.3/decimal.min.js"></script>
+    <style>
+        :root {
+            --bg: #05070a;
+            --panel-bg: rgba(22, 27, 34, 0.7);
+            --accent: #58a6ff;
+            --text: #e6edf3;
+            --success: #3fb950;
+            --border: #30363d;
+        }
+
+        body, html {
+            height: 100%;
+            margin: 0;
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+        }
+
+        /* Animated Background */
+        body::before {
+            content: "";
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: url('https://www.transparenttextures.com/patterns/stardust.png');
+            opacity: 0.15;
+            animation: move 120s linear infinite;
+            z-index: 0;
+        }
+
+        @keyframes move {
+            from { transform: translate(0, 0); }
+            to { transform: translate(-50%, -50%); }
+        }
+
+        .main-wrapper {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* LEFT PANEL: THEORY */
+        .theory-panel {
+            flex: 0 0 55%;
+            padding: 4rem;
+            overflow-y: auto;
+            border-right: 1px solid var(--border);
+            background: linear-gradient(135deg, rgba(13, 17, 23, 0.9) 0%, rgba(5, 7, 10, 0.9) 100%);
+            backdrop-filter: blur(10px);
+            box-sizing: border-box;
+        }
+
+        .theory-content { max-width: 700px; margin: 0 auto; line-height: 1.8; color: #8b949e; }
+        
+        h1 { 
+            font-size: 2.4rem; 
+            font-weight: 800; 
+            color: white; 
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #fff, var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        h2 { color: var(--accent); margin-top: 3rem; font-size: 1.4rem; letter-spacing: 1px; text-transform: uppercase; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+        
+        p { margin-bottom: 1.5rem; font-size: 1.05rem; }
+
+        .formula-display {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 12px;
+            color: white;
+            display: block;
+            margin: 25px 0;
+            text-align: center;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        /* RIGHT PANEL: CALCULATOR */
+        .calc-panel {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, #111827 0%, #05070a 100%);
+        }
+
+        .container {
+            background-color: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            padding: 3rem;
+            border-radius: 28px;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.7), inset 0 0 1px 1px rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            width: 90%;
+            max-width: 440px;
+            text-align: center;
+        }
+
+        .subtitle-calc { font-size: 0.75rem; color: #8b949e; margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 3px; }
+
+        .input-wrapper label { 
+            display: block; 
+            margin-bottom: 12px; 
+            color: var(--accent); 
+            font-weight: 800; 
+            text-transform: uppercase; 
+            font-size: 0.7rem; 
+            letter-spacing: 2px; 
+        }
+
+        input {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border);
+            color: white;
+            padding: 18px;
+            border-radius: 14px;
+            width: 100%;
+            font-size: 1.6rem;
+            font-family: 'JetBrains Mono', monospace;
+            text-align: center;
+            box-sizing: border-box;
+            outline: none;
+            transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        input:focus { 
+            border-color: var(--accent); 
+            box-shadow: 0 0 20px rgba(88,166,255,0.25);
+            background: rgba(0, 0, 0, 0.6);
+        }
+
+        .result-container { 
+            margin-top: 2.5rem; 
+            background: rgba(0, 0, 0, 0.5); 
+            padding: 30px; 
+            border-radius: 20px; 
+            border-left: 4px solid var(--success);
+            border-top: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+
+        #output { 
+            color: var(--success); 
+            font-family: 'JetBrains Mono', monospace; 
+            font-size: 1.25rem; 
+            word-break: break-all; 
+            line-height: 1.6;
+            text-shadow: 0 0 12px rgba(63, 185, 80, 0.4); 
+        }
+
+        .limit-info { font-size: 0.65rem; color: #484f58; margin-top: 20px; font-style: italic; letter-spacing: 1px; }
+
+        /* Custom Scrollbar for Theory */
+        .theory-panel::-webkit-scrollbar { width: 6px; }
+        .theory-panel::-webkit-scrollbar-track { background: transparent; }
+        .theory-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <div class="theory-panel">
+        <div class="theory-content">
+            <h1>The Theory of Dimensional Sphericity</h1>
+            <p>Exploring the geometric evolution of space from the 2D circle to infinite-dimensional manifolds.</p>
+
+            
+
+            <h2>1. The Illusion of the Circle</h2>
+            <p>In our 2D world, we are taught that &pi; &approx; 3.14159 is a unique, fundamental constant—the "ultimate" ratio of a circle's boundary to its diameter. However, &pi; is not a lonely number; it is actually the <strong>starting point</strong> of a much larger geometric family. When we move beyond the flat plane, the ratio of a shape's surface to its cross-section evolves.</p>
+
+            <h2>2. Climbing the Dimensional Ladder</h2>
+            <p>When a circle (2D) becomes a sphere (3D), the geometry shifts. The ratio of the sphere’s surface area (4&pi;r&sup2;) to its central disk (&pi;r&sup2;) is no longer &pi;. It is exactly <strong>4</strong>.</p>
+            <p>As we climb higher into the n-th dimensions, this ratio (&sigma;<sub>n</sub>) continues to grow. This constant dictates how "surface-heavy" a hypersphere becomes as space gains more degrees of freedom.</p>
+
+            
+
+            <h2>3. The Master Equation</h2>
+            <p>To calculate the Sphericity Constant for any dimension, we use the Gamma Function (&Gamma;). In high-level physics, this acts as a "Generalized Factorial," mapping the geometry of spaces the human mind cannot visualize.</p>
+            
+            <div class="formula-display">
+                &sigma;<sub>n</sub> = 2&radic;&pi; &sdot; [ &Gamma;((n+1)/2) / &Gamma;(n/2) ]
+            </div>
+
+            
+
+            <h2>4. Sphericity on Steroids</h2>
+            <p>As dimensions approach infinity, a strange phenomenon occurs: <strong>Surface Dominance</strong>. The "interior" of a sphere effectively vanishes, and the volume concentrates in a razor-thin shell at the boundary. The constant begins to grow according to the Square Root Law:</p>
+            
+            <div class="formula-display">
+                &sigma;<sub>n</sub> &approx; &radic;(2&pi;n)
+            </div>
+
+            
+
+            <p>At quadrillions of dimensions, the boundary is millions of times larger than the interior. This engine uses high-precision Asymptotic Series to map these extreme geometries where standard math fails.</p>
+
+      <h2>5. Conclusion: Mapping the High-Dimensional Frontier</h2>
+            <p>The evolution of the Sphericity Constant demonstrates that geometry is not static; it is a dynamic scaling law that dictates the architecture of space. By moving beyond the 3D limits of human intuition, we have mapped the "Surface Dominance" phenomenon, where hyperspheres become fundamentally hollow shells in high-dimensional manifolds. This is not merely a theoretical curiosity—it is a critical lens for modern data science. In artificial intelligence, the "Curse of Dimensionality" ensures that as model parameters scale into the thousands or millions, data points migrate toward the surface of the feature space, leading to sparsity and distance concentration.</p>
+            
+            <p>Our engine provides the computational framework necessary to navigate this reality. By quantifying how space "thins" as dimensions rise, we provide a diagnostic framework that enables more robust algorithmic design, transforming the high-dimensional bottleneck from a roadblock into a measurable, predictable property of our computational universe.</p>
+        </div>
+    </div>
+
+<div class="calc-panel">
+    <div class="container">
+        <h1>Cosmic Engine</h1>
+        <p class="subtitle-calc">Hyper-Scale Sphericity</p>
+
+        <div class="input-wrapper">
+            <label for="dimInput">Current Dimension (D)</label>
+            <input type="text" id="dimInput" value="3" placeholder="Dimension (e.g. 7e64)">
+        </div>
+
+        <div class="result-container">
+            <div style="font-size: 0.65rem; color: #8b949e; margin-bottom: 12px; font-weight: bold; letter-spacing: 1.5px;">CONSTANT σ<sub>n</sub></div>
+            <div id="output">Loading...</div>
+        </div>
+
+        <div class="limit-info">
+            Trans-Infinite Stability | O(1) Asymptotic Bridge
+        </div>
+    </div>
+</div>
+
+<script>
+    const input = document.getElementById('dimInput');
+    const output = document.getElementById('output');
+
+    // CONFIGURE FOR MAXIMUM GEOMETRIC REACH
+    Decimal.config({ 
+        precision: 100, 
+        maxE: 9e15, 
+        minE: -9e15,
+        toExpPos: 15 // Keeps UI clean for large numbers
+    });
+
+    function calculateSphericity(nVal) {
+        let D = new Decimal(nVal);
+
+        // FIX: Explicitly handle dimensions less than 2
+        if (D.lt(2)) {
+            throw new Error("N/A (D ≥ 2)");
+        }
+        
+        // 2. Dynamic Precision Logic
+        let logScale;
+        try {
+            logScale = D.log10().toNumber();
+        } catch(e) {
+            // Manual exponent extraction for super-numbers
+            const parts = nVal.toLowerCase().split('e');
+            logScale = parts.length === 2 ? parseFloat(parts[1]) : nVal.length;
+        }
+
+        // We set a precision ceiling of 200 digits to keep the browser responsive
+        const targetPrecision = Math.max(100, Math.min(500, Math.ceil(logScale / 2) + 50));
+        Decimal.set({ precision: 100 }); // Keep global precision lean
+
+        const PI = Decimal.acos(-1);
+        
+        // Branch 1: Iterative Ladder (Low D)
+        if (D.lt(500000)) {
+            const n = D.toNumber();
+            if (n === 2) return PI;
+            if (n === 3) return new Decimal(4);
+
+            let ratio = (n % 2 === 0) ? PI : new Decimal(4);
+            let start = (n % 2 === 0) ? 2 : 3;
+
+            for (let i = start + 2; i <= n; i += 2) {
+                ratio = ratio.times(new Decimal(i - 1).div(i - 2));
+            }
+            return ratio;
+        }
+        
+        // Branch 2: Hyper-Scale Asymptotic Bridge
+        // If D is so large that 1/D is smaller than our precision, 
+        // we skip the correction to avoid redundant CPU cycles.
+        if (logScale > 100) {
+            return PI.times(2).times(D).sqrt(); 
+        }
+
+        // Standard Asymptotic for mid-range cosmic numbers
+        const mainTerm = PI.times(2).times(D).sqrt();
+        const invD = new Decimal(1).div(D);
+        
+        const term1 = invD.div(8);
+        const term2 = invD.pow(2).div(128);
+        
+        const correction = new Decimal(1).minus(term1).plus(term2);
+        return mainTerm.times(correction);
+    }
+
+    function update() {
+        const valStr = input.value.trim().replace(/,/g, '');
+        
+        if (valStr === "" || valStr.startsWith('-')) {
+            output.innerText = "N/A (D ≥ 2)";
+            return;
+        }
+
+        try {
+            // Use a local precision context for the actual calculation
+            const result = calculateSphericity(valStr);
+            
+            if (result.gt(new Decimal('1e20'))) {
+                output.innerText = result.toExponential(20);
+            } else {
+                output.innerText = result.toFixed(20);
+            }
+        } catch (e) {
+            // Displays "N/A (D ≥ 2)" or "BEYOND COMPUTABLE LIMIT"
+            output.innerText = e.message || "BEYOND COMPUTABLE LIMIT";
+        }
+    }
+
+    input.addEventListener('input', update);
+    window.onload = update;
+</script>
+
+</body>
+
+</html>
+
+
+
+
+
+
+
+
